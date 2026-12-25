@@ -10,7 +10,10 @@ import com.luckyme258.zflyhub.R
 /** 一行列表数据：标题 + 副标题 + 右侧小标签，和桌面端 rowItem 的信息分层一致 */
 data class Row(val title: String, val sub: String = "", val tag: String = "")
 
-class RowAdapter(private val onClick: (Int) -> Unit) :
+class RowAdapter(
+    private val onClick: (Int) -> Unit,
+    private val onLongClick: ((Int) -> Unit)? = null,
+) :
     RecyclerView.Adapter<RowAdapter.VH>() {
 
     private val items = ArrayList<Row>()
@@ -42,6 +45,11 @@ class RowAdapter(private val onClick: (Int) -> Unit) :
         holder.tag.text = r.tag
         holder.tag.visibility = if (r.tag.isEmpty()) View.GONE else View.VISIBLE
         holder.itemView.setOnClickListener { onClick(position) }
+        holder.itemView.setOnLongClickListener {
+            val h = onLongClick ?: return@setOnLongClickListener false
+            h(position)
+            true
+        }
     }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {

@@ -58,7 +58,10 @@ class MainActivity : AppCompatActivity() {
 
         setSupportActionBar(toolbar)
 
-        adapter = RowAdapter { pos -> onRowClick(pos) }
+        adapter = RowAdapter(
+            onClick = { pos -> onRowClick(pos) },
+            onLongClick = { pos -> if (mode == 1) markThreadRead(pos) },
+        )
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
 
@@ -112,14 +115,47 @@ class MainActivity : AppCompatActivity() {
             }
             window.decorView.postDelayed(go, 5000)
         }
+        // `--es run notif`：切到通知 Tab → dump 通知行 → 点第一条进详情（走和用户一样的那条路）
+        val notifStep = intent?.getStringExtra("run") == "notif"
+        if (notifStep) SelfTest.navMode = true
         // `--es run ui`：不跑数据自检，正常走首页加载，8 秒后把自己这棵视图树写进 report
         val uiStep = intent?.getStringExtra("run") == "ui"
-        if (!uiStep && !navStep && maybeSelfTest()) return
+        if (!uiStep && !navStep && !notifStep && maybeSelfTest()) return
         if (uiStep && intent?.getStringExtra("token").orEmpty().isNotEmpty()) {
             Prefs.setToken(this, intent?.getStringExtra("token").orEmpty())
         }
         if (!Prefs.hasToken(this)) askToken() else {
             loadRepos()
+            if (notifStep) {
+                var tries = 0
+                var switched = false
+                val go = object : Runnable {
+                    override fun run() {
+                        if (!switched) {
+                            switched = true
+                            tabs.getTabAt(1)?.select()
+                        }
+                        if (notifs.isEmpty() && tries < 8 && !isFinishing) {
+                            tries++
+                            window.decorView.postDelayed(this, 2000)
+                            return
+                        }
+                        val sb = StringBuilder("# notif: main\n")
+                        sb.append("mode=$mode notifs=${notifs.size} unread=${notifs.count { it.unread }}\n")
+                        notifs.take(3).forEach {
+                            sb.append("  ${it.title} | ${it.repo}#${it.number} | ${it.reason} | unread=${it.unread}\n")
+                        }
+                        sb.append(if (notifs.isEmpty()) "FAIL 通知空（重试 $tries 次）\n" else "PASS 通知有内容\n")
+                        SelfTest.save(this@MainActivity, sb.toString(), "report-notif.txt")
+                        if (notifs.isNotEmpty()) {
+                            val n = notifs[0]
+                            if (n.repo.isNotEmpty() && n.number > 0) onRowClick(0)
+                            else SelfTest.save(this@MainActivity, "# notif: main\nWARN 首条通知没有 issue 编号，跳过点击\n", "report-notif.txt")
+                        }
+                    }
+                }
+                window.decorView.postDelayed(go, 4000)
+            }
             if (uiStep) {
                 list.postDelayed({
                     tabs.getTabAt(1)?.select()   // 顺带把通知 Tab 也渲染一遍
@@ -277,6 +313,26 @@ class MainActivity : AppCompatActivity() {
             res.onSuccess {
                 notifs = it
                 tabs.getTabAt(1)?.text = "通知 ${it.count { n -> n.unread }}"
+                render()
+            }.onFailure { showError(it) }
+        }
+    }
+
+    /** 通知行长按：单条标已读（GitHub 只支持标已读，反悔要去网页） */
+    private fun markThreadRead(pos: Int) {
+        val n = notifs.getOrNull(pos) ?: return
+        if (n.id.isEmpty()) {
+            toast("这条通知没有 id")
+            return
+        }
+        val token = Prefs.token(this)
+        if (token.isEmpty()) return
+        lifecycleScope.launch {
+            val res = runCatching { withContext(Dispatchers.IO) { GhClient(token).markThreadRead(n.id) } }
+            res.onSuccess {
+                toast("已标已读：${n.title.take(18)}")
+                notifs = notifs.map { x -> if (x.id == n.id) x.copy(unread = false) else x }
+                tabs.getTabAt(1)?.text = "通知 ${notifs.count { x -> x.unread }}"
                 render()
             }.onFailure { showError(it) }
         }
