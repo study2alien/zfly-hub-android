@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/menu_token" android:title="设置 token" />
+    <item android:id="@+id/menu_refresh" android:title="刷新" />
+    <item android:id="@+id/menu_read_all" android:title="全部标已读" />
+</menu>

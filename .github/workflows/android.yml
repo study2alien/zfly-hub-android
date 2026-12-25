@@ -1,0 +1,54 @@
+name: android
+
+# 只在小号 study2alien 出包：大号没有 Actions 额度（2026-12-23 smallDou 实测：
+# 大号触发 job 6 秒即失败、0 步骤）。本仓推给小号的是 android/ 子树的镜像，
+# 那边根目录就是本目录，所以下面所有路径都是「相对 android/」。
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - '*.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.repository_owner == 'study2alien'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+
+      - name: assembleDebug
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zflyhub-android-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      # artifact 下载要登录；public 仓用 release 附件给一条不带登录的直链
+      - name: publish apk to release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest app/build/outputs/apk/debug/*.apk \
+            --title "zfly-hub android 最新 debug 包" \
+            --notes "CI 自动产出：$(date -u +%FT%TZ) · commit ${{ github.sha }}"

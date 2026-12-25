@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.gradle-cache/
+
+# 签名证书是故意入库的（CI 与本地共用同一把，换一次就得卸载重装），别排除 *.p12

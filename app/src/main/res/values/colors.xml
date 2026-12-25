@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 品牌色与桌面端同一套：accent #7C5CFF / accent_alt #FAB757，底色 #0E1014 -->
+    <color name="bg">#FF0E1014</color>
+    <color name="bar">#FF14171D</color>
+    <color name="card">#FF171B22</color>
+    <color name="border">#FF242A33</color>
+    <color name="ink">#FFE7EAF0</color>
+    <color name="ink_dim">#FFA7AFBF</color>
+    <color name="ink_faint">#FF6E7686</color>
+    <color name="accent">#FF7C5CFF</color>
+    <color name="accent_alt">#FFFAB757</color>
+    <color name="ic_launcher_background">#FF0E1014</color>
+</resources>
