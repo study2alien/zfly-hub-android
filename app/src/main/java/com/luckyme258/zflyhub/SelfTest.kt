@@ -37,7 +37,7 @@ object SelfTest {
 
         log("# zfly-hub android self-test")
         log("time=${SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())}")
-        log("step=$step token.len=${token.length} target=$target")
+        log("step=$step token.len=${token.length} target=$target repo=${if (repoArg.isEmpty()) "$REPO(默认)" else repoArg} num=$numArg")
         if (token.isEmpty()) {
             log("FAIL token 为空：无法继续")
             finish(ctx, sb)
@@ -72,7 +72,7 @@ object SelfTest {
         check("GET issues(state=all)") {
             val is_ = c.issues(repo, "all", 30, 1)
             val f = is_.firstOrNull()
-            probedNumber = f?.number ?: 0L
+            if (probedNumber <= 0L) probedNumber = f?.number ?: 0L
             if (probedNumber <= 0) probedNumber = f?.number ?: 0L
             "repo=$repo n=${is_.size} first=#${f?.number} pr=${f?.isPr} closed=${is_.count { it.state == "closed" }}"
         }
