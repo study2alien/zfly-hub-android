@@ -27,7 +27,7 @@ object SelfTest {
     private const val TAG = "ZHUB"
     private const val REPO = "luckyme258/myzig"
 
-    fun run(ctx: Context, token: String, step: String, target: String) {
+    fun run(ctx: Context, token: String, step: String, target: String, repoArg: String, numArg: Long) {
         val sb = StringBuilder()
         val t0 = System.currentTimeMillis()
         fun log(s: String) {
@@ -45,6 +45,7 @@ object SelfTest {
         }
 
         val c = GhClient(token)
+        val repo = if (repoArg.isNotEmpty()) repoArg else REPO
         var pass = 0
         var fail = 0
 
@@ -67,28 +68,29 @@ object SelfTest {
             val rs = c.repos()
             "n=${rs.size} first=${rs.firstOrNull()?.full ?: "-"} private=${rs.firstOrNull()?.priv}"
         }
-        var probedNumber = 0L
+        var probedNumber = numArg
         check("GET issues(state=all)") {
-            val is_ = c.issues(REPO, "all", 30, 1)
+            val is_ = c.issues(repo, "all", 30, 1)
             val f = is_.firstOrNull()
             probedNumber = f?.number ?: 0L
-            "repo=$REPO n=${is_.size} first=#${f?.number} pr=${f?.isPr} closed=${is_.count { it.state == "closed" }}"
+            if (probedNumber <= 0) probedNumber = f?.number ?: 0L
+            "repo=$repo n=${is_.size} first=#${f?.number} pr=${f?.isPr} closed=${is_.count { it.state == "closed" }}"
         }
         check("GET issues(state=open) 对照") {
-            val is_ = c.issues(REPO, "open", 30, 1)
+            val is_ = c.issues(repo, "open", 30, 1)
             "n=${is_.size}（应 <= all 的条数）"
         }
         if (probedNumber > 0) {
             check("GET issue detail") {
-                val d = c.detail(REPO, probedNumber)
-                "n=#${d.number} state=${d.state} body=${d.body.length}B title.len=${d.title.length}"
+                val d = c.detail(repo, probedNumber)
+                "repo=$repo n=#${d.number} state=${d.state} body=${d.body.length}B title.len=${d.title.length}"
             }
             check("GET comments p1") {
-                val cs = c.comments(REPO, probedNumber, 30, 1)
+                val cs = c.comments(repo, probedNumber, 30, 1)
                 "n=${cs.size} c0=${cs.firstOrNull()?.author}:${cs.firstOrNull()?.body?.length ?: 0}B"
             }
             check("GET comments p2（分页可达）") {
-                val cs = c.comments(REPO, probedNumber, 30, 2)
+                val cs = c.comments(repo, probedNumber, 30, 2)
                 "n=${cs.size}"
             }
         }

@@ -96,8 +96,12 @@ class MainActivity : AppCompatActivity() {
         val step = intent?.getStringExtra("run") ?: return false
         val token = intent?.getStringExtra("token") ?: Prefs.token(this)
         val target = intent?.getStringExtra("target").orEmpty()
+        val repo = intent?.getStringExtra("repo").orEmpty()
+        val num = intent?.getStringExtra("num")?.toLongOrNull() ?: 0L
+        // `--es save 1`：把这次的 token 落到本机（等价于用户手填一次），后续正常启动就用它
+        if (intent?.getStringExtra("save") == "1" && token.isNotEmpty()) Prefs.setToken(this, token)
         Thread {
-            runCatching { SelfTest.run(this, token, step, target) }
+            runCatching { SelfTest.run(this, token, step, target, repo, num) }
             runOnUiThread { finish() }
         }.start()
         return true
