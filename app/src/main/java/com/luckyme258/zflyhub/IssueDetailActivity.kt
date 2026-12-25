@@ -107,6 +107,10 @@ class IssueDetailActivity : AppCompatActivity() {
 
         loadDetail()
         loadComments(1, replace = true)
+
+        if (intent?.getStringExtra("run") == "nav") {
+            body.postDelayed({ navReport() }, 9000)
+        }
     }
 
     // ---------------------------------------------------------------- 读
@@ -122,6 +126,22 @@ class IssueDetailActivity : AppCompatActivity() {
             res.onSuccess { render(it) }.onFailure { showError(it) }
         }
     }
+
+    /** 自检（`--es run nav` 串到这里）：把详情页真实拿到的内容写进报告 */
+    private fun navReport() {
+        val sb = StringBuilder("# nav: issue-detail\n")
+        sb.append("repo=$repo number=$number\n")
+        sb.append("title=${title.text}\n")
+        sb.append("meta=${meta.text}\n")
+        sb.append("stateBtn=${btnState.text}\n")
+        sb.append("bodyChars=${body.text.length}\n")
+        sb.append("commentsHead=${commentsHead.text} rows=${comments.childCount}\n")
+        sb.append("inputHint=${renderHint()}\n")
+        sb.append(if (detail != null) "PASS 详情已渲染\n" else "FAIL 详情为空\n")
+        SelfTest.save(this, sb.toString(), "report-detail.txt")
+    }
+
+    private fun renderHint(): String = commentInput.hint ?: ""
 
     private fun render(d: IssueDetail) {
         detail = d

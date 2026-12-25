@@ -62,6 +62,21 @@ class IssueListActivity : AppCompatActivity() {
         toolbar.setNavigationIcon(android.R.drawable.ic_menu_revert)
         toolbar.setNavigationOnClickListener { finish() }
 
+        if (intent?.getStringExtra("run") == "nav") {
+            // 自检：等列表加载完，把自己看到的行写进报告，然后再点进第一条详情
+            list.postDelayed({
+                val sb = StringBuilder("# nav: issue-list\n")
+                sb.append("repo=$repo state=$state items=${items.size} hasMore=$hasMore\n")
+                items.take(3).forEach { i ->
+                    val r = rowOf(i)
+                    sb.append("  ${r.title} | ${r.sub} | ${r.tag}\n")
+                }
+                sb.append(if (items.isEmpty()) "FAIL 列表空\n" else "PASS 列表有内容\n")
+                SelfTest.save(this, sb.toString(), "report-list.txt")
+                if (items.isNotEmpty()) open(0)
+            }, 9000)
+        }
+
         adapter = RowAdapter { pos -> open(pos) }
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter

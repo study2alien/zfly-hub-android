@@ -181,6 +181,17 @@ object SelfTest {
 
         fun hex(c: Int) = "#" + Integer.toHexString(c and 0xFFFFFF).uppercase().padStart(6, '0')
 
+        /** 相对整页的绝对 y：控件 top 只相对父容器，直接比会骗人 */
+        fun absY(v: View): Int {
+            var y = 0
+            var c: View? = v
+            while (c != null) {
+                y += c.top
+                c = c.parent as? View
+            }
+            return y
+        }
+
         fun dump(v: View, label: String) {
             sb.append(label)
                 .append(' ').append(v.measuredWidth).append('x').append(v.measuredHeight)
@@ -268,22 +279,29 @@ object SelfTest {
             ).forEach { (id, nm) ->
                 val v = root.findViewById<View>(id)
                 sb.append("  ").append(nm).append(' ').append(v.width).append('x').append(v.height)
-                sb.append(" @y=").append(v.top)
+                sb.append(" @y=").append(absY(v))
                 (v as? TextView)?.let { sb.append(" text=\"").append(it.text.toString().replace("\n", "⏎").take(30)).append('"') }
                 sb.append(if (v.width > 0 && v.height > 0) "  ok\n" else "  ZERO!\n")
             }
-            // 底部输入条必须压在按钮列下面、且不超出屏高
-            val inTop = root.findViewById<View>(R.id.commentInput).top
-            val sendTop = root.findViewById<View>(R.id.btnSend).top
-            sb.append("  输入框 y=").append(inTop).append(" 发送钮 y=").append(sendTop)
-                .append(if (kotlin.math.abs(inTop - sendTop) < 200) "  同一行 ok\n" else "  不同行!\n")
+            // 输入框和发送钮必须在同一条底栏上（绝对 y 差小于按钮高）
+            val inY = absY(root.findViewById(R.id.commentInput))
+            val sendY = absY(root.findViewById(R.id.btnSend))
+            sb.append("  输入框 y=").append(inY).append(" 发送钮 y=").append(sendY)
+                .append(if (kotlin.math.abs(inY - sendY) < 160) "  同一行 ok\n" else "  不同行!\n")
+            // “更多评论”平时 GONE（0x0 是设计），这里手动打开再量一次，证明它本身排得出来
+            val more = root.findViewById<View>(R.id.btnMore)
+            more.visibility = View.VISIBLE
+            root.measure(mw(W), mh(2400))
+            root.layout(0, 0, W, 2400)
+            sb.append("  btnMore(VISIBLE) ").append(more.width).append('x').append(more.height).append("@y=").append(absY(more))
+                .append(if (more.width > 0 && more.height > 0) "  ok 说明平时 0x0 只是 GONE\n" else "  ZERO 真问题!\n")
         }.onFailure { sb.append("detail FAIL ").append(it).append('\n') }
 
         return sb.toString()
     }
     /** 给 UI 自检写文件用（装饰树 dump 之类） */
-    fun save(ctx: Context, text: String) {
-        val f = File(ctx.filesDir, "report.txt")
+    fun save(ctx: Context, text: String, name: String = "report.txt") {
+        val f = File(ctx.filesDir, name)
         runCatching { f.writeText(text) }
         Log.i(TAG, "report=${f.absolutePath} bytes=${f.length()}")
         Log.i(TAG, "DONE")
