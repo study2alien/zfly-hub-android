@@ -83,7 +83,24 @@ class MainActivity : AppCompatActivity() {
             if (mode == 0) loadRepos() else loadNotifs()
         }
 
+        if (maybeSelfTest()) return
         if (!Prefs.hasToken(this)) askToken() else loadRepos()
+    }
+
+    /**
+     * 无窗自检入口：`am start … --es run read|write`。
+     * 手机全程熄屏，界面对不对不能靠看——由程序自己把数字写进 files/report.txt。
+     * `--es token` 临时给 token（不改用户已存的），`--es target owner/repo:12` 给写操作的靶子。
+     */
+    private fun maybeSelfTest(): Boolean {
+        val step = intent?.getStringExtra("run") ?: return false
+        val token = intent?.getStringExtra("token") ?: Prefs.token(this)
+        val target = intent?.getStringExtra("target").orEmpty()
+        Thread {
+            runCatching { SelfTest.run(this, token, step, target) }
+            runOnUiThread { finish() }
+        }.start()
+        return true
     }
 
     // ---------------------------------------------------------------- 菜单
