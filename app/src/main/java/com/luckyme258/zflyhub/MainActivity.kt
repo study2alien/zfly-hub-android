@@ -84,6 +84,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (maybeSelfTest()) return
+        if (intent?.getStringExtra("run") == "ui") {
+            // UI 自检：正常走一遍首页加载，4 秒后把自己这棵视图树写进 report
+            window.decorView.postDelayed({ dumpUi() }, 4000)
+        }
         if (!Prefs.hasToken(this)) askToken() else loadRepos()
     }
 
@@ -92,6 +96,35 @@ class MainActivity : AppCompatActivity() {
      * 手机全程熄屏，界面对不对不能靠看——由程序自己把数字写进 files/report.txt。
      * `--es token` 临时给 token（不改用户已存的），`--es target owner/repo:12` 给写操作的靶子。
      */
+    /** 把自己的装饰树 dump 成文字：不靠截图、不靠亮屏，宽度/高度/文字/子节点数都是真值 */
+    private fun dumpUi() {
+        val sb = StringBuilder()
+        sb.append("# zfly-hub android ui-dump\n")
+        sb.append("time=${java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).format(java.util.Date())}\n")
+        fun name(id: Int): String =
+            if (id == android.view.View.NO_ID) "-" else runCatching { resources.getResourceEntryName(id) }
+                .getOrDefault("0x${Integer.toHexString(id)}")
+
+        fun walk(v: View, depth: Int) {
+            val txt = (v as? TextView)?.text?.toString().orEmpty().replace("\n", "⏎")
+            sb.append("  ".repeat(depth))
+                .append(v.javaClass.simpleName)
+                .append(" id=").append(name(v.id))
+                .append(" ").append(v.width).append('x').append(v.height)
+            if (v.visibility != View.VISIBLE) sb.append(" vis=").append(v.visibility)
+            if (txt.isNotEmpty()) sb.append(" text=").append(if (txt.length > 32) txt.substring(0, 32) else txt)
+            if (v is RecyclerView) sb.append(" items=").append(v.adapter?.itemCount ?: -1).append(" children=").append(v.childCount)
+            sb.append('\n')
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i), depth + 1)
+            }
+        }
+
+        walk(window.decorView, 0)
+        SelfTest.save(this, sb.toString())
+        finish()
+    }
+
     private fun maybeSelfTest(): Boolean {
         val step = intent?.getStringExtra("run") ?: return false
         val token = intent?.getStringExtra("token") ?: Prefs.token(this)

@@ -154,6 +154,14 @@ object SelfTest {
         finish(ctx, sb)
     }
 
+    /** 给 UI 自检写文件用（装饰树 dump 之类） */
+    fun save(ctx: Context, text: String) {
+        val f = File(ctx.filesDir, "report.txt")
+        runCatching { f.writeText(text) }
+        Log.i(TAG, "report=${f.absolutePath} bytes=${f.length()}")
+        Log.i(TAG, "DONE")
+    }
+
     private fun countSpans(cs: CharSequence): Int {
         val sp = cs as? android.text.Spanned ?: return -1
         return sp.getSpans(0, cs.length, Any::class.java).size
