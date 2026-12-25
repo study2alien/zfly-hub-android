@@ -98,12 +98,15 @@ class MainActivity : AppCompatActivity() {
                     if (repos.isEmpty()) {
                         SelfTest.save(this@MainActivity, "# nav: main\nFAIL repos 未加载（n=0，重试 $tries 次）\n", "report-nav.txt")
                     } else {
+                        // 优先点一个有 issue 的仓库（blood_ui 这类纯代码仓列表会是空的）
+                        val pref = repos.indexOfFirst { it.full == "luckyme258/myzig" }
+                        val idx = if (pref >= 0) pref else 0
                         SelfTest.save(
                             this@MainActivity,
-                            "# nav: main\nrepos=${repos.size} click=0 repo=${repos[0].full}\n",
+                            "# nav: main\nrepos=${repos.size} click=$idx repo=${repos[idx].full}\n",
                             "report-nav.txt",
                         )
-                        onRowClick(0)
+                        onRowClick(idx)
                     }
                 }
             }
