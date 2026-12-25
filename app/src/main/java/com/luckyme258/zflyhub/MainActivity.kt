@@ -83,12 +83,24 @@ class MainActivity : AppCompatActivity() {
             if (mode == 0) loadRepos() else loadNotifs()
         }
 
-        if (maybeSelfTest()) return
-        if (intent?.getStringExtra("run") == "ui") {
-            // UI 自检：正常走一遍首页加载，4 秒后把自己这棵视图树写进 report
-            window.decorView.postDelayed({ dumpUi() }, 4000)
+        // `--es run ui`：不跑数据自检，正常走首页加载，8 秒后把自己这棵视图树写进 report
+        val uiStep = intent?.getStringExtra("run") == "ui"
+        if (!uiStep && maybeSelfTest()) return
+        if (uiStep && intent?.getStringExtra("token").orEmpty().isNotEmpty()) {
+            Prefs.setToken(this, intent?.getStringExtra("token").orEmpty())
         }
-        if (!Prefs.hasToken(this)) askToken() else loadRepos()
+        if (!Prefs.hasToken(this)) askToken() else {
+            loadRepos()
+            if (uiStep) {
+                list.postDelayed({
+                    tabs.getTabAt(1)?.select()   // 顺带把通知 Tab 也渲染一遍
+                    list.postDelayed({
+                        tabs.getTabAt(0)?.select()
+                        list.postDelayed({ dumpUi() }, 1500)
+                    }, 5000)
+                }, 8000)
+            }
+        }
     }
 
     /**
