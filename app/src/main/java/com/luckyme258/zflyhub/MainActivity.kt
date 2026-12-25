@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         // `--es run nav`：模拟用户点第一行仓库 → 进 issue 列表 → 再进第一条详情，各级自己写报告
         val navStep = intent?.getStringExtra("run") == "nav"
         if (navStep) {
+            SelfTest.navMode = true
             var tries = 0
             val go = object : Runnable {
                 override fun run() {

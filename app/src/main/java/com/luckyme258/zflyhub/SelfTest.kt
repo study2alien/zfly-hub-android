@@ -299,6 +299,9 @@ object SelfTest {
 
         return sb.toString()
     }
+    /** nav 自检的进程内开关：跨 Activity 传递（Intent extra 只给了 MainActivity，子页面靠这个认） */
+    var navMode = false
+
     /** 给 UI 自检写文件用（装饰树 dump 之类） */
     fun save(ctx: Context, text: String, name: String = "report.txt") {
         val f = File(ctx.filesDir, name)

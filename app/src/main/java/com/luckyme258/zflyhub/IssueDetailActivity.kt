@@ -108,7 +108,7 @@ class IssueDetailActivity : AppCompatActivity() {
         loadDetail()
         loadComments(1, replace = true)
 
-        if (intent?.getStringExtra("run") == "nav") {
+        if (SelfTest.navMode) {
             body.postDelayed({ navReport() }, 9000)
         }
     }

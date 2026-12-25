@@ -62,7 +62,7 @@ class IssueListActivity : AppCompatActivity() {
         toolbar.setNavigationIcon(android.R.drawable.ic_menu_revert)
         toolbar.setNavigationOnClickListener { finish() }
 
-        if (intent?.getStringExtra("run") == "nav") {
+        if (SelfTest.navMode) {
             // 自检：等列表加载完，把自己看到的行写进报告，然后再点进第一条详情
             list.postDelayed({
                 val sb = StringBuilder("# nav: issue-list\n")
