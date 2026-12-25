@@ -84,23 +84,33 @@ class MainActivity : AppCompatActivity() {
         }
 
         // `--es run nav`：模拟用户点第一行仓库 → 进 issue 列表 → 再进第一条详情，各级自己写报告
-        if (intent?.getStringExtra("run") == "nav") {
-            window.decorView.postDelayed({
-                if (repos.isEmpty()) {
-                    SelfTest.save(this, "# nav: main\nFAIL repos 未加载（n=0）\n", "report-nav.txt")
-                } else {
-                    SelfTest.save(
-                        this,
-                        "# nav: main\nrepos=${repos.size} click=0 repo=${repos[0].full}\n",
-                        "report-nav.txt",
-                    )
-                    onRowClick(0)
+        val navStep = intent?.getStringExtra("run") == "nav"
+        if (navStep) {
+            var tries = 0
+            val go = object : Runnable {
+                override fun run() {
+                    if (repos.isEmpty() && tries < 5 && !isFinishing) {
+                        tries++
+                        window.decorView.postDelayed(this, 2000)
+                        return
+                    }
+                    if (repos.isEmpty()) {
+                        SelfTest.save(this@MainActivity, "# nav: main\nFAIL repos 未加载（n=0，重试 $tries 次）\n", "report-nav.txt")
+                    } else {
+                        SelfTest.save(
+                            this@MainActivity,
+                            "# nav: main\nrepos=${repos.size} click=0 repo=${repos[0].full}\n",
+                            "report-nav.txt",
+                        )
+                        onRowClick(0)
+                    }
                 }
-            }, 7000)
+            }
+            window.decorView.postDelayed(go, 5000)
         }
         // `--es run ui`：不跑数据自检，正常走首页加载，8 秒后把自己这棵视图树写进 report
         val uiStep = intent?.getStringExtra("run") == "ui"
-        if (!uiStep && maybeSelfTest()) return
+        if (!uiStep && !navStep && maybeSelfTest()) return
         if (uiStep && intent?.getStringExtra("token").orEmpty().isNotEmpty()) {
             Prefs.setToken(this, intent?.getStringExtra("token").orEmpty())
         }
