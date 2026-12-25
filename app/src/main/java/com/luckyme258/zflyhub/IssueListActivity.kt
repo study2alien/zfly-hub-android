@@ -77,7 +77,7 @@ class IssueListActivity : AppCompatActivity() {
             }, 9000)
         }
 
-        adapter = RowAdapter { pos -> open(pos) }
+        adapter = RowAdapter(onClick = { pos -> open(pos) })
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
