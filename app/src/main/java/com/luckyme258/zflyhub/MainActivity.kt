@@ -86,6 +86,17 @@ class MainActivity : AppCompatActivity() {
             if (mode == 0) loadRepos() else loadNotifs()
         }
 
+        // `--es check filter|paging [-e repo o/r]`：MainActivity 是导出的，由它把自检转进列表页
+        val checkMode = intent?.getStringExtra("check").orEmpty()
+        if (checkMode.isNotEmpty()) {
+            val r = intent?.getStringExtra("repo").orEmpty()
+            val go = IssueListActivity.intent(this, if (r.isEmpty()) "luckyme258/myzig" else r)
+            go.putExtra("check", checkMode)
+            startActivity(go)
+            finish()
+            return
+        }
+
         // `--es run nav`：模拟用户点第一行仓库 → 进 issue 列表 → 再进第一条详情，各级自己写报告
         val navStep = intent?.getStringExtra("run") == "nav"
         if (navStep) {
