@@ -98,7 +98,62 @@ class IssueListActivity : AppCompatActivity() {
         }
 
         refresh.setOnRefreshListener { reload() }
+
+        // 无窗自检：`-e check filter` 验三态过滤；`-e check paging` 验触底翻页
+        val check = intent?.getStringExtra("check").orEmpty()
+        if (check.isNotEmpty()) runCheck(check)
+
         reload()
+    }
+
+    private fun runCheck(tag: String) {
+        val sb = StringBuilder("# check: $tag\nrepo=$repo\n")
+        fun later(ms: Long, block: () -> Unit) {
+            list.postDelayed(block, ms)
+        }
+        if (tag == "filter") {
+            later(6000) {
+                sb.append("all n=${items.size} hasMore=$hasMore\n")
+                filters.check(R.id.chipClosed)
+                later(4500) {
+                    sb.append("closed n=${items.size} hasMore=$hasMore\n")
+                    if (items.isNotEmpty()) sb.append("  closed[0]=${items[0].state} #${items[0].number}\n")
+                    filters.check(R.id.chipOpen)
+                    later(4500) {
+                        sb.append("open n=${items.size} hasMore=$hasMore\n")
+                        if (items.isNotEmpty()) sb.append("  open[0]=${items[0].state} #${items[0].number}\n")
+                        filters.check(R.id.chipAll)
+                        later(4500) {
+                            sb.append("all-again n=${items.size}\n")
+                            val closedShown = sb.toString().contains("closed n=0")
+                            sb.append(if (closedShown) "WARN closed 为空\n" else "PASS 三态过滤序列完成\n")
+                            SelfTest.save(this, sb.toString(), "report-filter.txt")
+                            finish()
+                        }
+                    }
+                }
+            }
+        } else if (tag == "paging") {
+            later(6000) {
+                sb.append("p1 n=${items.size} hasMore=$hasMore\n")
+                loadMore()
+                later(5000) {
+                    sb.append("p2 n=${items.size} hasMore=$hasMore\n")
+                    loadMore()
+                    later(5000) {
+                        sb.append("p3 n=${items.size} hasMore=$hasMore\n")
+                        val nums = items.map { it.number }
+                        sb.append("distinct=${nums.toSet().size}/${nums.size}（去重后条数，防止翻页重复）\n")
+                        sb.append(if (items.size > 30) "PASS 翻页有增长\n" else "FAIL 翻页没增长\n")
+                        SelfTest.save(this, sb.toString(), "report-paging.txt")
+                        finish()
+                    }
+                }
+            }
+        } else {
+            SelfTest.save(this, "# check: $tag\n未知 check 类型\n", "report-check.txt")
+            finish()
+        }
     }
 
     private fun reload() {
