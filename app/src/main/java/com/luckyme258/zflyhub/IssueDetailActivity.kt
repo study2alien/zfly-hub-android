@@ -141,7 +141,7 @@ class IssueDetailActivity : AppCompatActivity() {
         SelfTest.save(this, sb.toString(), "report-detail.txt")
     }
 
-    private fun renderHint(): String = commentInput.hint ?: ""
+    private fun renderHint(): String = commentInput.hint?.toString() ?: ""
 
     private fun render(d: IssueDetail) {
         detail = d
